@@ -5,11 +5,21 @@
 UI is Arabic/RTL; terminal and technical values are LTR.
 
 ## Run
+Requirements: `python3` (3.10+), **`tmux` (required)**, `zsh` (preferred, `bash` fallback), `openssl`.
 ```bash
+sudo apt-get install -y tmux zsh python3 python3-venv openssl
+
+printf 'WEBTERM_PASSWORD=%s\n' "$(openssl rand -base64 18 | tr -d '/+=' | cut -c1-24)" > .env
+chmod 600 .env
 ./run.sh            # port 12000, creates .venv and installs requirements.txt
-nohup .venv/bin/python server.py > logs/server.log 2>&1 &
+nohup ./run.sh > logs/server.log 2>&1 &
 ```
-Public URL maps to port 12000 (`work-1`).
+Verify before reporting success: `curl -s 127.0.0.1:12000/health` → `{"status":"ok"}`, and a login
+POST returns 303. Public URL maps to port 12000 (`work-1`), 12001 (`work-2`).
+
+Full agent runbook: [`docs/AGENT-GUIDE.md`](docs/AGENT-GUIDE.md) · operations: [`docs/RUN.md`](docs/RUN.md).
+
+Do not confuse this project with the unrelated `bin/webterm` binary (Go/ghostty-web, `--landing-manifest`).
 
 ## Layout
 - `server.py` — WebSocket `/ws/term` (pty ↔ xterm) + REST `/api/*` (sessions, system, processes, fs, docker).
