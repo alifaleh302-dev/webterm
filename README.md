@@ -19,6 +19,19 @@ cd /workspace/project
 nohup .venv/bin/python server.py > logs/server.log 2>&1 &
 ```
 
+## الاستعادة على حاوية جديدة
+
+```bash
+git clone https://github.com/alifaleh302-dev/webterm.git /workspace/project
+cd /workspace/project
+python3 -m venv .venv && .venv/bin/pip install -q -r requirements.txt
+printf 'WEBTERM_PASSWORD=%s\n' "$(openssl rand -base64 18 | tr -d '/+=' | cut -c1-24)" > .env
+set -a; . ./.env; set +a
+nohup ./run.sh > logs/server.log 2>&1 &
+```
+
+كلمة المرور لا تُرفع إلى المستودع (`.env` مستثنى)، فتُولَّد عند الاستعادة.
+
 ## المزايا
 
 - **طرفية كاملة** مبنية على xterm.js: ألوان 24‑بت، دعم كامل للعربية وUTF‑8، نسخ/لصق،
