@@ -1,0 +1,16 @@
+.venv/
+logs/
+__pycache__/
+*.pyc
+
+# secrets: password lives here, never commit it
+.env
+
+# stray dir from a mistyped curl
+https:/
+
+# unrelated C2 tooling (holds a hardcoded credential)
+tools/gen_agent.py
+
+shellrc.d/.zcompdump
+static/docs/REPRODUCE-agent-mut1-ar.md

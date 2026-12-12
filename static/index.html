@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>webterm — لوحة تحكّم الحاوية</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235b8cff'/%3E%3Cpath d='M8 11l5 5-5 5M17 21h7' stroke='%2306101f' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/vendor/xterm.css?v=2">
+<link rel="stylesheet" href="/static/css/app.css?v=7">
+</head>
+<body>
+<div class="aurora" aria-hidden="true"></div>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">&gt;_</div>
+      <div class="brand-text">
+        <strong>webterm</strong>
+        <span id="hostname">…</span>
+      </div>
+      <button class="icon-btn collapse-btn" id="collapseBtn" title="طيّ القائمة" aria-label="طيّ القائمة">
+        <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-item active" data-view="terminal">
+        <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M8 10l3 2.5-3 2.5M13 15h4"/></svg>
+        <span>الطرفية</span>
+      </button>
+      <button class="nav-item" data-view="files">
+        <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+        <span>الملفات</span>
+      </button>
+      <button class="nav-item" data-view="processes">
+        <svg viewBox="0 0 24 24"><path d="M4 18V9M9 18V5M14 18v-6M19 18v-9"/></svg>
+        <span>العمليات</span>
+      </button>
+      <button class="nav-item" data-view="system">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
+        <span>النظام</span>
+      </button>
+      <button class="nav-item" data-view="docker">
+        <svg viewBox="0 0 24 24"><path d="M3 12h14v4a4 4 0 01-4 4H7a4 4 0 01-4-4z"/><path d="M6 12V8h4v4M11 12V8h4v4M16 12V9h3"/></svg>
+        <span>Docker</span>
+      </button>
+      <button class="nav-item" data-view="desktop">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg>
+        <span>Adaptix</span>
+      </button>
+    </nav>
+
+    <div class="sessions-block">
+      <div class="sessions-head">
+        <span>الجلسات</span>
+        <div class="sessions-tools">
+          <select id="shellPick" class="shell-pick" title="نوع الصدفة">
+            <option value="zsh">zsh</option>
+            <option value="bash">bash</option>
+          </select>
+          <button class="icon-btn" id="newSessionBtn" title="جلسة جديدة">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="session-list" id="sessionList"></div>
+    </div>
+
+    <div class="side-foot">
+      <div class="pill-row">
+        <div class="mini-stat">
+          <span class="mini-label">CPU</span>
+          <div class="mini-bar"><i id="miniCpu"></i></div>
+          <span class="mini-val" id="miniCpuVal">0%</span>
+        </div>
+        <div class="mini-stat">
+          <span class="mini-label">RAM</span>
+          <div class="mini-bar"><i id="miniMem"></i></div>
+          <span class="mini-val" id="miniMemVal">0%</span>
+        </div>
+      </div>
+      <div class="conn" id="connState"><i></i><span>متصل</span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="القائمة">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <div class="crumbs">
+        <h1 id="viewTitle">الطرفية</h1>
+        <p id="viewSub">جلسة طرفية دائمة داخل الحاوية</p>
+      </div>
+      <div class="top-actions">
+        <div class="chip" id="chipUptime" title="مدّة التشغيل">—</div>
+        <div class="chip" id="chipDisk" title="استهلاك القرص">—</div>
+        <button class="icon-btn" id="refreshBtn" title="تحديث">
+          <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 5v6h-6"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="views">
+
+      <!-- Terminal -->
+      <div class="view active" id="view-terminal">
+        <div class="term-shell">
+          <div class="term-bar">
+            <div class="tabs" id="termTabs"></div>
+            <div class="term-tools">
+              <button class="tool" data-cmd="htop">htop</button>
+              <button class="tool" data-cmd="df -h">df -h</button>
+              <button class="tool" data-cmd="free -h">free -h</button>
+              <button class="tool" data-cmd="ls -la">ls -la</button>
+              <button class="tool" data-cmd="clear">مسح</button>
+              <button class="icon-btn" id="fontMinus" title="تصغير الخط">A−</button>
+              <button class="icon-btn" id="fontPlus" title="تكبير الخط">A+</button>
+              <button class="icon-btn" id="focusBtn" title="ملء الشاشة">
+                <svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>
+              </button>
+              <button class="icon-btn" id="termReconnect" title="إعادة الاتصال">
+                <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 5v6h-6"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="term-stage" id="termStage">
+            <div class="term-empty" id="termEmpty">
+              <p>لا توجد جلسة مفتوحة</p>
+              <button class="btn primary" id="emptyNewBtn">فتح طرفية جديدة</button>
+            </div>
+          </div>
+          <div class="keybar" id="keybar" aria-label="مفاتيح سريعة">
+            <button data-seq="esc">Esc</button>
+            <button data-seq="tab">Tab</button>
+            <button data-seq="ctrlc">Ctrl+C</button>
+            <button data-seq="ctrld">Ctrl+D</button>
+            <button data-seq="ctrlz">Ctrl+Z</button>
+            <button data-seq="up">↑</button>
+            <button data-seq="down">↓</button>
+            <button data-seq="left">←</button>
+            <button data-seq="right">→</button>
+            <button data-seq="home">Home</button>
+            <button data-seq="end">End</button>
+            <button data-seq="pipe">|</button>
+            <button data-seq="tilde">~</button>
+            <button data-seq="dash">-</button>
+            <button data-seq="slash">/</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Files -->
+      <div class="view" id="view-files">
+        <div class="files-grid">
+          <div class="panel files-list-panel">
+            <div class="panel-head">
+              <div class="path-bar">
+                <button class="icon-btn" id="fsUp" title="أعلى">
+                  <svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+                </button>
+                <input id="fsPath" dir="ltr" spellcheck="false" value="/workspace">
+                <button class="btn" id="fsGo">انتقال</button>
+              </div>
+              <div class="files-tools">
+                <button class="tool" id="fsMkdir">مجلد جديد</button>
+                <button class="tool" id="fsUpload">رفع ملف</button>
+                <input type="file" id="fsFileInput" multiple hidden>
+              </div>
+            </div>
+            <div class="quick-paths" id="quickPaths">
+              <button data-path="/workspace">workspace</button>
+              <button data-path="/tmp">tmp</button>
+              <button data-path="/etc">etc</button>
+              <button data-path="/">/</button>
+            </div>
+            <div class="table-wrap">
+              <table class="table" id="fsTable">
+                <thead><tr>
+                  <th>الاسم</th><th class="col-size">الحجم</th><th class="col-mode">الصلاحيات</th>
+                  <th class="col-date">التعديل</th><th class="col-act"></th>
+                </tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel preview-panel">
+            <div class="panel-head">
+              <span class="preview-title" id="previewTitle" dir="ltr">معاينة</span>
+              <div class="files-tools">
+                <button class="tool" id="previewSave" disabled>حفظ</button>
+                <button class="tool" id="previewDownload" disabled>تنزيل</button>
+                <button class="tool" id="previewTerm">فتح في الطرفية</button>
+              </div>
+            </div>
+            <textarea id="previewBody" dir="ltr" spellcheck="false" placeholder="اختر ملفًا لعرضه…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Processes -->
+      <div class="view" id="view-processes">
+        <div class="panel">
+          <div class="panel-head">
+            <div class="search">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+              <input id="procFilter" placeholder="تصفية بالاسم أو PID…">
+            </div>
+            <div class="files-tools">
+              <span class="hint" id="procCount">—</span>
+              <button class="tool" id="procRefresh">تحديث</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="table" id="procTable">
+              <thead><tr>
+                <th>PID</th><th>المستخدم</th><th class="num">CPU%</th><th class="num">RAM%</th>
+                <th>الحالة</th><th>المدة</th><th>الأمر</th><th class="col-act"></th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- System -->
+      <div class="view" id="view-system">
+        <div class="gauges">
+          <div class="panel gauge-card">
+            <div class="gauge" id="gCpu"><svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52"/><circle class="val" cx="60" cy="60" r="52"/></svg><div class="gauge-num">0%</div></div>
+            <div class="gauge-meta"><strong>المعالج</strong><span id="gCpuSub">—</span></div>
+          </div>
+          <div class="panel gauge-card">
+            <div class="gauge" id="gMem"><svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52"/><circle class="val" cx="60" cy="60" r="52"/></svg><div class="gauge-num">0%</div></div>
+            <div class="gauge-meta"><strong>الذاكرة</strong><span id="gMemSub">—</span></div>
+          </div>
+          <div class="panel gauge-card">
+            <div class="gauge" id="gDisk"><svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52"/><circle class="val" cx="60" cy="60" r="52"/></svg><div class="gauge-num">0%</div></div>
+            <div class="gauge-meta"><strong>القرص</strong><span id="gDiskSub">—</span></div>
+          </div>
+        </div>
+
+        <div class="sys-grid">
+          <div class="panel">
+            <div class="panel-head"><span>أنوية المعالج</span><span class="hint" id="coreHint">—</span></div>
+            <div class="cores" id="cores"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><span>معلومات النظام</span></div>
+            <dl class="kv" id="sysInfo"></dl>
+          </div>
+          <div class="panel span-2">
+            <div class="panel-head"><span>أقراص التخزين</span></div>
+            <div id="diskList" class="disk-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Adaptix / virtual desktop -->
+      <div class="view" id="view-desktop">
+        <div class="desktop-bar">
+          <button class="tool" id="desktopStart">تشغيل العميل</button>
+          <button class="tool" id="desktopReload">إعادة الاتصال</button>
+          <button class="tool" id="desktopTab">فتح في تبويب</button>
+          <span class="desktop-status" id="desktopStatus">…</span>
+          <span class="desktop-hint">Teamserver: <code>https://127.0.0.1:4321/endpoint</code> — اختر بروفايل <code>local</code> ثم Connect</span>
+        </div>
+        <iframe id="desktopFrame" title="AdaptixClient" src="about:blank"></iframe>
+      </div>
+
+      <!-- Docker -->
+      <div class="view" id="view-docker">
+        <div class="panel">
+          <div class="panel-head">
+            <span>حاويات Docker</span>
+            <div class="files-tools"><button class="tool" id="dockerRefresh">تحديث</button></div>
+          </div>
+          <div id="dockerBody" class="docker-body"></div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="/static/vendor/xterm.js?v=2"></script>
+<script src="/static/vendor/addon-fit.js?v=2"></script>
+<script src="/static/vendor/addon-web-links.js?v=2"></script>
+<script src="/static/js/api.js?v=3"></script>
+<script src="/static/js/terminal.js?v=4"></script>
+<script src="/static/js/panels.js?v=3"></script>
+<script src="/static/js/app.js?v=5"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# Shell startup file for webterm sessions.
+# Sources the user's bashrc, then replaces the runtime's machine-readable
+# prompt with a clean, human-friendly one.
+
+[ -f ~/.bashrc ] && . ~/.bashrc
+
+unset PROMPT_COMMAND
+PS2='> '
+PS1='\[\e[34m\]┌──(\[\e[1;32m\]rashed\[\e[0m\]\[\e[34m\]㉿\[\e[1;32m\]kali\[\e[0m\]\[\e[34m\])-[\[\e[1;36m\]\w\[\e[0m\]\[\e[34m\]]\n\[\e[34m\]└─\[\e[1;32m\]\$\[\e[0m\] '
+
+if [ -n "$WEBTERM_TITLE" ]; then
+  printf '\033]0;%s\007' "$WEBTERM_TITLE"
+fi
+
+alias ll='ls -alF --color=auto'
+alias ..='cd ..'
